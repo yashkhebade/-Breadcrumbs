@@ -148,7 +148,7 @@ program
 program
   .command('resolve <id>')
   .description('Update a breadcrumb status')
-  .requiredOption('--status <status>', 'Status (falsified, superseded, resolved)')
+  .requiredOption('--status <status>', 'Status (active, falsified, superseded, resolved)')
   .action((id, options) => {
     const dir = getStoreDirOrDie();
     const parsedStatus = breadcrumbStatusSchema.safeParse(options.status);
@@ -190,7 +190,8 @@ program
     try {
       const trail = loadTrail(dir);
       saveTrail(dir, trail); // saveTrail naturally rewrites both JSON and Markdown
-      console.log(`Regenerated ${path.join(dir, 'TRAIL.md')}`);
+      const projectRoot = path.dirname(dir);
+      console.log(`Regenerated ${path.join(projectRoot, 'TRAIL.md')}`);
     } catch (err: unknown) {
       console.error(`Error rendering: ${(err as Error).message}`);
       process.exit(1);

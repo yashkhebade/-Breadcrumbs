@@ -14,7 +14,7 @@ npx breadcrumbs onboard
 
 ## Sync & History (Git-Native)
 Breadcrumbs uses your existing Git repository for free synchronization and history! **Do not gitignore the `.breadcrumbs/` folder.**
-Instead, you should commit `.breadcrumbs/trail.json` and `.breadcrumbs/TRAIL.md` right alongside your code. 
+Instead, you should commit `.breadcrumbs/trail.json` and the root-level `TRAIL.md` right alongside your code.  
 
 Running `breadcrumbs init` automatically configures a custom Git merge driver in your local `.git/config` and `.gitattributes`. This means if two agents (or an agent and a human) work on different branches and add facts or decisions to the trail, Breadcrumbs automatically resolves conflicts by merging the JSON structure intelligently when you `git merge`, rather than throwing standard text conflict markers!
 

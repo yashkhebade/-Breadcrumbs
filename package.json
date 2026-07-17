@@ -35,7 +35,7 @@
     "lint": "eslint ."
   },
   "keywords": [],
-  "author": "",
+  "author": "yash khebade",
   "license": "MIT",
   "devDependencies": {
     "@eslint/js": "^9.0.0",

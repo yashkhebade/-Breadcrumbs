@@ -50,7 +50,8 @@ export function saveTrail(bcDir: string, trail: Trail): void {
   const validatedTrail = trailSchema.parse(trail);
   
   const trailPath = path.join(bcDir, 'trail.json');
-  const mdPath = path.join(bcDir, 'TRAIL.md');
+  const projectRoot = path.dirname(bcDir);
+  const mdPath = path.join(projectRoot, 'TRAIL.md');
   
   // NOTE: Concurrent writes limitation.
   // We do not implement file locking here for Phase 1.

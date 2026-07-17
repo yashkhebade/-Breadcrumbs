@@ -10,7 +10,7 @@ export interface Anomaly {
 export async function checkTrail(trail: Trail, apiKey?: string): Promise<Anomaly[]> {
   const key = apiKey || process.env.GEMINI_API_KEY;
   if (!key) {
-    throw new Error('GEMINI_API_KEY is not set. Intelligence features require an API key.');
+    throw new Error("GEMINI_API_KEY is not set. Intelligence features require an API key from Google AI Studio. Set it via `export GEMINI_API_KEY='your_key'`.");
   }
 
   if (trail.breadcrumbs.length > 50) {
