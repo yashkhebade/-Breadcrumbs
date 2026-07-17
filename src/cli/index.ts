@@ -1,0 +1,193 @@
+#!/usr/bin/env node
+
+import { Command } from 'commander';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import * as readline from 'node:readline';
+
+import { findBreadcrumbsDir, loadTrail, saveTrail } from '../store/index.js';
+import { createTrail, addBreadcrumb, updateBreadcrumbStatus } from '../engine/mutations.js';
+import { buildHandoff } from '../engine/render.js';
+import { breadcrumbTypeSchema, breadcrumbStatusSchema } from '../schema/trail.js';
+
+const program = new Command();
+
+program
+  .name('breadcrumbs')
+  .description('A structured, append-only task ledger for AI agents.')
+  .version('0.1.0');
+
+function getStoreDirOrDie(): string {
+  const dir = findBreadcrumbsDir();
+  if (!dir) {
+    console.error("Error: No .breadcrumbs/ directory found. Run 'breadcrumbs init' first.");
+    process.exit(1);
+  }
+  return dir;
+}
+
+program
+  .command('init')
+  .description('Initialize a new .breadcrumbs trail')
+  .argument('[objective]', 'The objective of the trail')
+  .action(async (objective?: string) => {
+    const cwd = process.cwd();
+    const bcDir = path.join(cwd, '.breadcrumbs');
+    
+    if (fs.existsSync(bcDir)) {
+      console.error("Error: .breadcrumbs/ already exists in this directory.");
+      process.exit(1);
+    }
+
+    let finalObjective = objective;
+    if (!finalObjective) {
+      const rl = readline.createInterface({
+        input: process.stdin,
+        output: process.stdout
+      });
+      finalObjective = await new Promise<string>((resolve) => {
+        rl.question("Enter trail objective: ", (answer) => {
+          rl.close();
+          resolve(answer.trim());
+        });
+      });
+    }
+
+    if (!finalObjective) {
+      console.error("Error: Objective is required.");
+      process.exit(1);
+    }
+
+    fs.mkdirSync(bcDir);
+    const newTrail = createTrail(finalObjective);
+    saveTrail(bcDir, newTrail);
+    console.log(`Initialized empty trail in ${bcDir}`);
+  });
+
+program
+  .command('drop')
+  .description('Add a new breadcrumb')
+  .requiredOption('--type <type>', 'Breadcrumb type (fact, assumption, dead_end, decision, next_action, risk, question)')
+  .requiredOption('--content <text>', 'The breadcrumb text')
+  .option('--confidence <number>', 'Confidence (0.0-1.0), required for assumption')
+  .option('--source <text>', 'Source of the breadcrumb')
+  .option('--refs <list>', 'Comma separated list of references')
+  .action((options) => {
+    const dir = getStoreDirOrDie();
+    
+    const parsedType = breadcrumbTypeSchema.safeParse(options.type);
+    if (!parsedType.success) {
+      console.error(`Error: Invalid type. Must be one of: ${breadcrumbTypeSchema.options.join(', ')}`);
+      process.exit(1);
+    }
+
+    const type = parsedType.data;
+    
+    let confidence: number | undefined;
+    if (options.confidence !== undefined) {
+      confidence = parseFloat(options.confidence);
+      if (isNaN(confidence) || confidence < 0 || confidence > 1) {
+        console.error("Error: --confidence must be a number between 0.0 and 1.0");
+        process.exit(1);
+      }
+    }
+
+    if (type === 'assumption' && confidence === undefined) {
+      console.error("Error: --confidence is required when type is 'assumption'");
+      process.exit(1);
+    }
+
+    let refs: string[] | undefined;
+    if (options.refs) {
+      refs = options.refs.split(',').map((r: string) => r.trim()).filter(Boolean);
+    }
+
+    try {
+      let trail = loadTrail(dir);
+      trail = addBreadcrumb(trail, {
+        type,
+        content: options.content,
+        confidence,
+        source: options.source,
+        refs,
+      });
+      saveTrail(dir, trail);
+      
+      const newBreadcrumb = trail.breadcrumbs[trail.breadcrumbs.length - 1];
+      console.log(`Dropped [${newBreadcrumb.id}]`);
+    } catch (err: unknown) {
+      console.error(`Error dropping breadcrumb: ${(err as Error).message}`);
+      process.exit(1);
+    }
+  });
+
+program
+  .command('status')
+  .description('Print active breadcrumbs')
+  .action(() => {
+    const dir = getStoreDirOrDie();
+    try {
+      const trail = loadTrail(dir);
+      // We can just use buildHandoff or similar, but the requirements said:
+      // "Print active breadcrumbs grouped by type, to stdout"
+      // buildHandoff does exactly this.
+      console.log(buildHandoff(trail));
+    } catch (err: unknown) {
+      console.error(`Error reading status: ${(err as Error).message}`);
+      process.exit(1);
+    }
+  });
+
+program
+  .command('resolve <id>')
+  .description('Update a breadcrumb status')
+  .requiredOption('--status <status>', 'Status (falsified, superseded, resolved)')
+  .action((id, options) => {
+    const dir = getStoreDirOrDie();
+    const parsedStatus = breadcrumbStatusSchema.safeParse(options.status);
+    if (!parsedStatus.success) {
+      console.error(`Error: Invalid status. Must be one of: ${breadcrumbStatusSchema.options.join(', ')}`);
+      process.exit(1);
+    }
+
+    try {
+      let trail = loadTrail(dir);
+      trail = updateBreadcrumbStatus(trail, id, parsedStatus.data);
+      saveTrail(dir, trail);
+      console.log(`Updated breadcrumb [${id}] to ${parsedStatus.data}`);
+    } catch (err: unknown) {
+      console.error(`Error resolving breadcrumb: ${(err as Error).message}`);
+      process.exit(1);
+    }
+  });
+
+program
+  .command('handoff')
+  .description('Print handoff formatted view')
+  .action(() => {
+    const dir = getStoreDirOrDie();
+    try {
+      const trail = loadTrail(dir);
+      console.log(buildHandoff(trail));
+    } catch (err: unknown) {
+      console.error(`Error building handoff: ${(err as Error).message}`);
+      process.exit(1);
+    }
+  });
+
+program
+  .command('render')
+  .description('Regenerate TRAIL.md from trail.json')
+  .action(() => {
+    const dir = getStoreDirOrDie();
+    try {
+      const trail = loadTrail(dir);
+      saveTrail(dir, trail); // saveTrail naturally rewrites both JSON and Markdown
+      console.log(`Regenerated ${path.join(dir, 'TRAIL.md')}`);
+    } catch (err: unknown) {
+      console.error(`Error rendering: ${(err as Error).message}`);
+      process.exit(1);
+    }
+  });
+
+program.parse(process.argv);
