@@ -69,7 +69,7 @@ export function compareTrails(oldTrail: Trail | null, newTrail: Trail | null): s
 
   for (const id of oldBc.keys()) {
     if (!newBc.has(id)) {
-      out += `- [DELETED] (Unexpected, breadcrumbs should not be deleted) ID: ${id}\n`;
+      out += `- [ARCHIVED/COMPRESSED] ID: ${id}\n`;
     }
   }
 

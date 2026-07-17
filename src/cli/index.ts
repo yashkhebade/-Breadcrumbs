@@ -298,6 +298,52 @@ program
   });
 
 program
+  .command('compress')
+  .description('Compress older or resolved breadcrumbs into summaries using AI')
+  .option('--apply', 'Actually apply the compressions to the trail (Dry Run by default)')
+  .action(async (options) => {
+    const dir = getStoreDirOrDie();
+    try {
+      const trail = loadTrail(dir);
+      const { compressTrail } = await import('../engine/intelligence.js');
+      
+      console.log('Analyzing trail for compression opportunities...');
+      const ops = await compressTrail(trail);
+      
+      if (ops.length === 0) {
+        console.log('No compression opportunities found.');
+        return;
+      }
+      
+      let removedCount = 0;
+      console.log('\n--- Proposed Compressions ---\n');
+      for (const op of ops) {
+        console.log(`[SUMMARY] ${op.summary_breadcrumb.type}: ${op.summary_breadcrumb.content}`);
+        console.log(`  Replacing IDs: ${op.target_ids.join(', ')}\n`);
+        removedCount += op.target_ids.length;
+      }
+      
+      console.log(`\nProposed to compress ${removedCount} breadcrumbs into ${ops.length} summaries (Net reduction: ${removedCount - ops.length} items).`);
+      
+      if (!options.apply) {
+        console.log('\nThis was a DRY RUN. To apply these compressions, run with --apply');
+      } else {
+        const { applyCompressions } = await import('../engine/mutations.js');
+        await withLock(dir, async () => {
+          // Re-load trail under lock to ensure it hasn't changed
+          const safeTrail = loadTrail(dir);
+          const newTrail = applyCompressions(safeTrail, ops);
+          saveTrail(dir, newTrail);
+          console.log('\nCompressions successfully applied!');
+        });
+      }
+    } catch (err: unknown) {
+      console.error(`Compression failed: ${(err as Error).message}`);
+      process.exit(1);
+    }
+  });
+
+program
   .command('mcp')
   .description('Run the MCP stdio server')
   .action(async () => {

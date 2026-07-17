@@ -1,6 +1,7 @@
-import { Trail, trailSchema, Breadcrumb, breadcrumbSchema } from '../schema/trail.js';
+import { Trail, trailSchema, Breadcrumb, breadcrumbSchema, breadcrumbStatusSchema, breadcrumbTypeSchema } from '../schema/trail.js';
 import { generateTrailId, generateBreadcrumbId } from '../utils/id.js';
 import { nowIso } from '../utils/time.js';
+import { CompressionOperation } from './intelligence.js';
 
 export function createTrail(objective: string): Trail {
   const now = nowIso();
@@ -60,6 +61,43 @@ export function updateBreadcrumbStatus(trail: Trail, id: string, status: Breadcr
 
   if (!found) {
     throw new Error(`Breadcrumb with id '${id}' not found in trail.`);
+  }
+
+  const updatedTrail: Trail = {
+    ...trail,
+    breadcrumbs: updatedBreadcrumbs,
+    updated_at: now,
+  };
+
+  return trailSchema.parse(updatedTrail);
+}
+
+export function applyCompressions(trail: Trail, operations: CompressionOperation[]): Trail {
+  let updatedBreadcrumbs = [...trail.breadcrumbs];
+  const now = nowIso();
+
+  for (const op of operations) {
+    if (!op.target_ids || op.target_ids.length === 0) continue;
+    
+    // Check if target IDs exist
+    const targets = updatedBreadcrumbs.filter(b => op.target_ids.includes(b.id));
+    if (targets.length === 0) continue;
+
+    // Remove targets
+    updatedBreadcrumbs = updatedBreadcrumbs.filter(b => !op.target_ids.includes(b.id));
+
+    // Create summary breadcrumb
+    const summary: Breadcrumb = {
+      id: generateBreadcrumbId(),
+      type: breadcrumbTypeSchema.parse(op.summary_breadcrumb.type),
+      content: op.summary_breadcrumb.content,
+      status: 'active',
+      created_at: now,
+      updated_at: now,
+      refs: op.target_ids, // Link back to the deleted IDs for historical auditing!
+    };
+
+    updatedBreadcrumbs.push(summary);
   }
 
   const updatedTrail: Trail = {
