@@ -1,0 +1,38 @@
+{
+  "version": "1.0",
+  "trail_id": "d13543b5-3d84-48f8-b3d5-e5bfb04d193d",
+  "objective": "Build the breadcrumbs ledger",
+  "created_at": "2023-10-25T12:00:00Z",
+  "updated_at": "2023-10-25T12:15:00Z",
+  "status": "active",
+  "breadcrumbs": [
+    {
+      "id": "aB3cD4eF",
+      "type": "fact",
+      "content": "Agents lose context when restarted",
+      "source": "observation",
+      "status": "active",
+      "created_by": "human-supervisor",
+      "created_at": "2023-10-25T12:01:00Z",
+      "updated_at": "2023-10-25T12:01:00Z"
+    },
+    {
+      "id": "xY9zQ1wR",
+      "type": "assumption",
+      "content": "Agents will read a local markdown file if instructed",
+      "confidence": 0.8,
+      "status": "active",
+      "created_at": "2023-10-25T12:05:00Z",
+      "updated_at": "2023-10-25T12:05:00Z"
+    },
+    {
+      "id": "mN7pL2kK",
+      "type": "dead_end",
+      "content": "Using a hosted database for the MVP",
+      "status": "falsified",
+      "refs": ["aB3cD4eF"],
+      "created_at": "2023-10-25T12:10:00Z",
+      "updated_at": "2023-10-25T12:15:00Z"
+    }
+  ]
+}
