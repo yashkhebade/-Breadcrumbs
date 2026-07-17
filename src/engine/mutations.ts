@@ -17,7 +17,7 @@ export function createTrail(objective: string): Trail {
   return trailSchema.parse(trail);
 }
 
-export type NewBreadcrumbInput = Pick<Breadcrumb, "type" | "content" | "confidence" | "source" | "refs">;
+export type NewBreadcrumbInput = Pick<Breadcrumb, "type" | "content" | "confidence" | "source" | "refs" | "created_by">;
 
 export function addBreadcrumb(trail: Trail, input: NewBreadcrumbInput): Trail {
   const now = nowIso();
@@ -29,6 +29,7 @@ export function addBreadcrumb(trail: Trail, input: NewBreadcrumbInput): Trail {
     confidence: input.confidence,
     source: input.source,
     refs: input.refs,
+    created_by: input.created_by,
     status: "active",
     created_at: now,
     updated_at: now,

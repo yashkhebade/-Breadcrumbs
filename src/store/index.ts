@@ -1,5 +1,6 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import * as os from 'node:os';
 import { Trail, trailSchema } from '../schema/trail.js';
 import { renderMarkdown } from '../engine/render.js';
 
@@ -13,8 +14,8 @@ export function findBreadcrumbsDir(startDir: string = process.cwd()): string | n
     }
     
     const parent = path.dirname(currentDir);
-    if (parent === currentDir) {
-      break; // Reached filesystem root
+    if (parent === currentDir || currentDir === os.homedir()) {
+      break; // Reached filesystem root or home dir
     }
     currentDir = parent;
   }

@@ -10,8 +10,13 @@ npx breadcrumbs init "Build a new payment gateway"
 npx breadcrumbs onboard
 ```
 
+> **Note**: `breadcrumbs onboard` appends the Breadcrumbs protocol rules to your `AGENTS.md` or `CLAUDE.md` file to guide AI agents on how to use the ledger.
+
 ## Sync & History (Git-Native)
 Breadcrumbs uses your existing Git repository for free synchronization and history! **Do not gitignore the `.breadcrumbs/` folder.**
 Instead, you should commit `.breadcrumbs/trail.json` and `.breadcrumbs/TRAIL.md` right alongside your code. 
 
-When you merge branches, Breadcrumbs automatically resolves conflicts using a custom merge driver that unions your breadcrumbs and keeps the latest updates.
+Running `breadcrumbs init` automatically configures a custom Git merge driver in your local `.git/config` and `.gitattributes`. This means if two agents (or an agent and a human) work on different branches and add facts or decisions to the trail, Breadcrumbs automatically resolves conflicts by merging the JSON structure intelligently when you `git merge`, rather than throwing standard text conflict markers!
+
+## Known Limitations
+> **Concurrent Writes**: Breadcrumbs is optimized for single-writer (single agent) sessions per branch. Cross-branch merges are handled safely by the custom Git merge driver, but simultaneous writes to the exact same `trail.json` file within the same branch may result in race conditions.

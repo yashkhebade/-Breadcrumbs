@@ -26,7 +26,7 @@ export async function runMcpServer() {
   const getDir = (projectRoot: string) => {
     const dir = findBreadcrumbsDir(projectRoot);
     if (!dir) {
-      throw new Error(`No .breadcrumbs/ directory found at or above ${projectRoot}. Run breadcrumbs_init first.`);
+      throw new Error(`No .breadcrumbs/ directory found at or above ${projectRoot}. Run 'breadcrumbs init' first.`);
     }
     return dir;
   };
@@ -57,6 +57,7 @@ export async function runMcpServer() {
               confidence: { type: 'number', description: 'Confidence from 0.0-1.0 (required for assumptions)' },
               source: { type: 'string', description: 'Source of the information' },
               refs: { type: 'array', items: { type: 'string' }, description: 'Related file paths, URLs, or other breadcrumb IDs' },
+              created_by: { type: 'string', description: 'Identity of the agent or user creating this breadcrumb' },
               project_root: { type: 'string', description: 'Absolute path to the project root directory' }
             },
             required: ['type', 'content', 'project_root']
@@ -148,6 +149,7 @@ export async function runMcpServer() {
           confidence: args.confidence as number | undefined,
           source: args.source as string | undefined,
           refs: args.refs as string[] | undefined,
+          created_by: args.created_by as string | undefined,
         });
         saveTrail(dir, trail);
         

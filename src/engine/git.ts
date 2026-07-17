@@ -1,4 +1,4 @@
-import { execSync } from 'node:child_process';
+import { execSync, execFileSync } from 'node:child_process';
 import * as path from 'node:path';
 import * as fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -36,7 +36,7 @@ export function setupMergeDriver(bcDir: string) {
 
 function getTrailAtRef(projectRoot: string, ref: string): Trail | null {
   try {
-    const raw = execSync(`git show ${ref}:.breadcrumbs/trail.json`, { cwd: projectRoot, encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'] });
+    const raw = execFileSync('git', ['show', `${ref}:.breadcrumbs/trail.json`], { cwd: projectRoot, encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'] });
     return JSON.parse(raw) as Trail;
   } catch {
     return null;
@@ -60,7 +60,8 @@ export function compareTrails(oldTrail: Trail | null, newTrail: Trail | null): s
       const ob = oldBc.get(id)!;
       if (ob.status !== b.status) {
         out += `~ [STATUS] ${b.type}: ${b.content} (${ob.status} -> ${b.status})\n`;
-      } else if (ob.content !== b.content) {
+      }
+      if (ob.content !== b.content) {
         out += `~ [EDITED] ${b.type}: ${ob.content} -> ${b.content}\n`;
       }
     }
@@ -78,7 +79,7 @@ export function compareTrails(oldTrail: Trail | null, newTrail: Trail | null): s
 export function getGitLog(bcDir: string) {
   const projectRoot = path.dirname(bcDir);
   try {
-    const logRaw = execSync(`git log --pretty=format:"%H|%s|%an|%ad" -- .breadcrumbs/trail.json`, { cwd: projectRoot, encoding: 'utf8' });
+    const logRaw = execFileSync('git', ['log', '--pretty=format:%H%x1f%s%x1f%an%x1f%ad', '--', '.breadcrumbs/trail.json'], { cwd: projectRoot, encoding: 'utf8' });
     const lines = logRaw.split('\n').filter(Boolean);
     
     let out = '';
@@ -86,13 +87,13 @@ export function getGitLog(bcDir: string) {
       const currentLine = lines[i];
       const nextLine = lines[i + 1];
       
-      const [hash, msg, author, date] = currentLine.split('|');
+      const [hash, msg, author, date] = currentLine.split('\x1f');
       out += `\ncommit ${hash}\nAuthor: ${author}\nDate: ${date}\n\n    ${msg}\n\n`;
       
       const newTrail = getTrailAtRef(projectRoot, hash);
       let oldTrail = null;
       if (nextLine) {
-        const nextHash = nextLine.split('|')[0];
+        const nextHash = nextLine.split('\x1f')[0];
         oldTrail = getTrailAtRef(projectRoot, nextHash);
       }
       

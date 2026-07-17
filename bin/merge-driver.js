@@ -44,6 +44,8 @@ try {
         mergedBreadcrumbs.set(b.id, b);
       } else if (newDate < existingDate) {
         console.error(`Warning: Conflict on breadcrumb ${b.id}. Keeping newer version from current branch.`);
+      } else {
+        console.warn(`[Breadcrumbs Merge] Timestamp collision for breadcrumb "${b.id}". Defaulting to current branch (OURS).`);
       }
     }
   }
@@ -61,7 +63,7 @@ try {
 
   fs.writeFileSync(currentPath, JSON.stringify(mergedTrail, null, 2), 'utf8');
   process.exit(0);
-} catch (err: unknown) {
-  console.error("Merge failed:", (err as Error).message);
+} catch (err) {
+  console.error("Merge failed:", err.message);
   process.exit(1);
 }

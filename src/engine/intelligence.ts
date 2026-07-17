@@ -13,6 +13,10 @@ export async function checkTrail(trail: Trail, apiKey?: string): Promise<Anomaly
     throw new Error('GEMINI_API_KEY is not set. Intelligence features require an API key.');
   }
 
+  if (trail.breadcrumbs.length > 50) {
+    console.warn("Warning: Large trail detected (>50 items). AI analysis may be truncated, slow, or costly.");
+  }
+
   const ai = new GoogleGenAI({ apiKey: key });
 
   const prompt = `
@@ -46,7 +50,8 @@ Return ONLY valid JSON.
     const text = response.text;
     if (!text) return [];
 
-    const anomalies = JSON.parse(text) as Anomaly[];
+    const cleanText = text.replace(/^```(?:json)?\n?|\n?```$/g, '').trim();
+    const anomalies = JSON.parse(cleanText) as Anomaly[];
     return anomalies;
   } catch (err: unknown) {
     throw new Error(`Failed to check trail: ${(err as Error).message}`);
