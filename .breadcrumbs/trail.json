@@ -1,0 +1,18 @@
+{
+  "version": "1.0",
+  "trail_id": "60c77ce6-978e-4d71-993d-823b03a992a1",
+  "objective": "Build Breadcrumbs - Task Ledger for AI Agents",
+  "created_at": "2026-07-17T18:54:59.248Z",
+  "updated_at": "2026-07-17T18:55:23.397Z",
+  "status": "active",
+  "breadcrumbs": [
+    {
+      "id": "wYdttTSz",
+      "type": "fact",
+      "content": "Breadcrumbs successfully built, tested, and can self-host its own trail",
+      "status": "active",
+      "created_at": "2026-07-17T18:55:23.397Z",
+      "updated_at": "2026-07-17T18:55:23.397Z"
+    }
+  ]
+}
