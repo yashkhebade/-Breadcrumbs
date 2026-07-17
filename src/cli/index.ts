@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-import { findBreadcrumbsDir, loadTrail, saveTrail } from '../store/index.js';
+import { findBreadcrumbsDir, loadTrail, saveTrail, withLock } from '../store/index.js';
 import { createTrail, addBreadcrumb, updateBreadcrumbStatus } from '../engine/mutations.js';
 import { buildHandoff } from '../engine/render.js';
 import { breadcrumbTypeSchema, breadcrumbStatusSchema } from '../schema/trail.js';
@@ -79,7 +79,7 @@ program
   .option('--confidence <number>', 'Confidence (0.0-1.0), required for assumption')
   .option('--source <text>', 'Source of the breadcrumb')
   .option('--refs <list>', 'Comma separated list of references')
-  .action((options) => {
+  .action(async (options) => {
     const dir = getStoreDirOrDie();
     
     const parsedType = breadcrumbTypeSchema.safeParse(options.type);
@@ -110,18 +110,20 @@ program
     }
 
     try {
-      let trail = loadTrail(dir);
-      trail = addBreadcrumb(trail, {
-        type,
-        content: options.content,
-        confidence,
-        source: options.source,
-        refs,
+      await withLock(dir, async () => {
+        let trail = loadTrail(dir);
+        trail = addBreadcrumb(trail, {
+          type,
+          content: options.content,
+          confidence,
+          source: options.source,
+          refs,
+        });
+        saveTrail(dir, trail);
+        
+        const newBreadcrumb = trail.breadcrumbs[trail.breadcrumbs.length - 1];
+        console.log(`Dropped [${newBreadcrumb.id}]`);
       });
-      saveTrail(dir, trail);
-      
-      const newBreadcrumb = trail.breadcrumbs[trail.breadcrumbs.length - 1];
-      console.log(`Dropped [${newBreadcrumb.id}]`);
     } catch (err: unknown) {
       console.error(`Error dropping breadcrumb: ${(err as Error).message}`);
       process.exit(1);
@@ -149,7 +151,7 @@ program
   .command('resolve <id>')
   .description('Update a breadcrumb status')
   .requiredOption('--status <status>', 'Status (active, falsified, superseded, resolved)')
-  .action((id, options) => {
+  .action(async (id, options) => {
     const dir = getStoreDirOrDie();
     const parsedStatus = breadcrumbStatusSchema.safeParse(options.status);
     if (!parsedStatus.success) {
@@ -158,10 +160,12 @@ program
     }
 
     try {
-      let trail = loadTrail(dir);
-      trail = updateBreadcrumbStatus(trail, id, parsedStatus.data);
-      saveTrail(dir, trail);
-      console.log(`Updated breadcrumb [${id}] to ${parsedStatus.data}`);
+      await withLock(dir, async () => {
+        let trail = loadTrail(dir);
+        trail = updateBreadcrumbStatus(trail, id, parsedStatus.data);
+        saveTrail(dir, trail);
+        console.log(`Updated breadcrumb [${id}] to ${parsedStatus.data}`);
+      });
     } catch (err: unknown) {
       console.error(`Error resolving breadcrumb: ${(err as Error).message}`);
       process.exit(1);
@@ -185,13 +189,15 @@ program
 program
   .command('render')
   .description('Regenerate TRAIL.md from trail.json')
-  .action(() => {
+  .action(async () => {
     const dir = getStoreDirOrDie();
     try {
-      const trail = loadTrail(dir);
-      saveTrail(dir, trail); // saveTrail naturally rewrites both JSON and Markdown
-      const projectRoot = path.dirname(dir);
-      console.log(`Regenerated ${path.join(projectRoot, 'TRAIL.md')}`);
+      await withLock(dir, async () => {
+        const trail = loadTrail(dir);
+        saveTrail(dir, trail); // saveTrail naturally rewrites both JSON and Markdown
+        const projectRoot = path.dirname(dir);
+        console.log(`Regenerated ${path.join(projectRoot, 'TRAIL.md')}`);
+      });
     } catch (err: unknown) {
       console.error(`Error rendering: ${(err as Error).message}`);
       process.exit(1);

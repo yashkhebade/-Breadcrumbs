@@ -1,6 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
+import * as lockfile from 'proper-lockfile';
 import { Trail, trailSchema } from '../schema/trail.js';
 import { renderMarkdown } from '../engine/render.js';
 
@@ -45,6 +46,18 @@ export function loadTrail(dir?: string): Trail {
   return trailSchema.parse(parsed);
 }
 
+export async function withLock<T>(bcDir: string, fn: () => Promise<T>): Promise<T> {
+  const trailPath = path.join(bcDir, 'trail.json');
+  // If file doesn't exist yet, we can't lock it with proper-lockfile natively without creating it or locking the dir.
+  // We'll lock the directory instead for broader safety.
+  const release = await lockfile.lock(bcDir, { retries: { retries: 5, minTimeout: 100 } });
+  try {
+    return await fn();
+  } finally {
+    await release();
+  }
+}
+
 export function saveTrail(bcDir: string, trail: Trail): void {
   // Validate before writing to avoid persisting malformed state
   const validatedTrail = trailSchema.parse(trail);
@@ -53,12 +66,14 @@ export function saveTrail(bcDir: string, trail: Trail): void {
   const projectRoot = path.dirname(bcDir);
   const mdPath = path.join(projectRoot, 'TRAIL.md');
   
-  // NOTE: Concurrent writes limitation.
-  // We do not implement file locking here for Phase 1.
-  // Read-modify-write races are acceptable for MVP.
-  
-  fs.writeFileSync(trailPath, JSON.stringify(validatedTrail, null, 2), 'utf8');
+  // Write atomically to temp file first
+  const tmpTrailPath = trailPath + '.tmp';
+  const tmpMdPath = mdPath + '.tmp';
+
+  fs.writeFileSync(tmpTrailPath, JSON.stringify(validatedTrail, null, 2), 'utf8');
+  fs.renameSync(tmpTrailPath, trailPath);
   
   const mdContent = renderMarkdown(validatedTrail);
-  fs.writeFileSync(mdPath, mdContent, 'utf8');
+  fs.writeFileSync(tmpMdPath, mdContent, 'utf8');
+  fs.renameSync(tmpMdPath, mdPath);
 }

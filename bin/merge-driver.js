@@ -64,6 +64,21 @@ try {
   fs.writeFileSync(currentPath, JSON.stringify(mergedTrail, null, 2), 'utf8');
   process.exit(0);
 } catch (err) {
-  console.error("Merge failed:", err.message);
-  process.exit(1);
+  console.error("Breadcrumbs JSON Merge failed:", err.message);
+  console.error("Falling back to standard Git conflict markers...");
+  
+  try {
+    const currentRaw = fs.readFileSync(currentPath, 'utf8');
+    const otherRaw = fs.readFileSync(otherPath, 'utf8');
+    
+    // Inject standard git conflict markers so the user/GUI can resolve it manually
+    const conflictText = `<<<<<<< HEAD\n${currentRaw}\n=======\n${otherRaw}\n>>>>>>> OTHER\n`;
+    fs.writeFileSync(currentPath, conflictText, 'utf8');
+    
+    // Exit code 1 ensures Git knows there is an unresolved conflict
+    process.exit(1);
+  } catch (fallbackErr) {
+    console.error("Fallback also failed:", fallbackErr.message);
+    process.exit(1);
+  }
 }
