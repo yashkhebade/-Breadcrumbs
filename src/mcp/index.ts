@@ -133,10 +133,10 @@ export async function runMcpServer() {
         let trail = loadTrail(dir);
         trail = addBreadcrumb(trail, {
           type: parsedType,
-          content: args.content,
-          confidence: args.confidence,
-          source: args.source,
-          refs: args.refs,
+          content: args.content as string,
+          confidence: args.confidence as number | undefined,
+          source: args.source as string | undefined,
+          refs: args.refs as string[] | undefined,
         });
         saveTrail(dir, trail);
         

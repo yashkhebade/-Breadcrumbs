@@ -4,6 +4,10 @@ import { Command } from 'commander';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as readline from 'node:readline';
+import { fileURLToPath } from 'node:url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 import { findBreadcrumbsDir, loadTrail, saveTrail } from '../store/index.js';
 import { createTrail, addBreadcrumb, updateBreadcrumbStatus } from '../engine/mutations.js';
@@ -187,6 +191,43 @@ program
     } catch (err: unknown) {
       console.error(`Error rendering: ${(err as Error).message}`);
       process.exit(1);
+    }
+  });
+
+program
+  .command('onboard')
+  .description('Add breadcrumbs protocol to AGENTS.md or CLAUDE.md')
+  .action(() => {
+    const cwd = process.cwd();
+    // Use path relative to dist/cli/index.js to find the template
+    const templatePath = path.resolve(__dirname, '../../templates/AGENTS.md.template');
+    let template = '';
+    try {
+      template = fs.readFileSync(templatePath, 'utf8');
+    } catch (err: unknown) {
+      console.error(`Error reading template: ${(err as Error).message}`);
+      process.exit(1);
+    }
+
+    const agentsMd = path.join(cwd, 'AGENTS.md');
+    const claudeMd = path.join(cwd, 'CLAUDE.md');
+    let targetFile = agentsMd;
+
+    if (fs.existsSync(claudeMd)) {
+      targetFile = claudeMd;
+    }
+
+    if (fs.existsSync(targetFile)) {
+      const content = fs.readFileSync(targetFile, 'utf8');
+      if (content.includes('<!-- breadcrumbs-protocol-v1 -->')) {
+        console.log(`Protocol already exists in ${path.basename(targetFile)}`);
+        return;
+      }
+      fs.appendFileSync(targetFile, '\n\n' + template, 'utf8');
+      console.log(`Appended protocol to ${path.basename(targetFile)}`);
+    } else {
+      fs.writeFileSync(targetFile, template, 'utf8');
+      console.log(`Created AGENTS.md with protocol`);
     }
   });
 

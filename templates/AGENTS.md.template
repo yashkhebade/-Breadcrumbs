@@ -1,0 +1,10 @@
+<!-- breadcrumbs-protocol-v1 -->
+## Breadcrumbs Protocol
+This project uses a structured task ledger called "Breadcrumbs". Follow these rules strictly:
+1. At the start of a session, call `breadcrumbs_status` (or run `breadcrumbs status` in the shell) before doing anything else.
+2. Call `breadcrumbs_drop` (or `breadcrumbs drop`) whenever you:
+   - Verify a fact worth remembering.
+   - Make a non-obvious assumption.
+   - Hit a dead end (an approach that didn't work and shouldn't be retried).
+   - Make an architectural decision with a rationale.
+3. Call `breadcrumbs_handoff` (or `breadcrumbs handoff`) before ending a session or before a context-heavy operation that risks losing the current state.
