@@ -6,8 +6,22 @@
   "bin": {
     "breadcrumbs": "./dist/cli/index.js"
   },
-  "main": "dist/index.js",
-  "types": "dist/index.d.ts",
+  "main": "dist/engine/mutations.js",
+  "types": "dist/engine/mutations.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/engine/mutations.js",
+      "types": "./dist/engine/mutations.d.ts"
+    },
+    "./schema": {
+      "import": "./dist/schema/trail.js",
+      "types": "./dist/schema/trail.d.ts"
+    },
+    "./engine": {
+      "import": "./dist/engine/mutations.js",
+      "types": "./dist/engine/mutations.d.ts"
+    }
+  },
   "scripts": {
     "build": "tsc",
     "test": "vitest run",
@@ -27,6 +41,7 @@
     "zod": "^3.0.0"
   },
   "dependencies": {
+    "@google/genai": "^2.12.0",
     "@modelcontextprotocol/sdk": "^1.29.0",
     "commander": "^15.0.0",
     "nanoid": "^6.0.0",

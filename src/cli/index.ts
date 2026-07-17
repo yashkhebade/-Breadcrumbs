@@ -263,6 +263,34 @@ program
   });
 
 program
+  .command('check')
+  .description('Run intelligence layer over trail to find anomalies')
+  .action(async () => {
+    const dir = getStoreDirOrDie();
+    try {
+      const trail = loadTrail(dir);
+      const { checkTrail } = await import('../engine/intelligence.js');
+      console.log('Analyzing trail with AI...');
+      const anomalies = await checkTrail(trail);
+      
+      if (anomalies.length === 0) {
+        console.log('No anomalies found!');
+        return;
+      }
+      
+      for (const a of anomalies) {
+        console.log(`[${a.severity.toUpperCase()}] ${a.message}`);
+        if (a.related_ids && a.related_ids.length > 0) {
+          console.log(`  Related IDs: ${a.related_ids.join(', ')}`);
+        }
+      }
+    } catch (err: unknown) {
+      console.error(`Check failed: ${(err as Error).message}`);
+      process.exit(1);
+    }
+  });
+
+program
   .command('mcp')
   .description('Run the MCP stdio server')
   .action(async () => {

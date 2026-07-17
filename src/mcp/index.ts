@@ -96,6 +96,17 @@ export async function runMcpServer() {
             },
             required: ['project_root']
           }
+        },
+        {
+          name: 'breadcrumbs_check',
+          description: 'Analyze the trail for contradictions, anomalies, or missing evidence using AI.',
+          inputSchema: {
+            type: 'object',
+            properties: {
+              project_root: { type: 'string', description: 'Absolute path to the project root directory' }
+            },
+            required: ['project_root']
+          }
         }
       ]
     };
@@ -182,6 +193,31 @@ export async function runMcpServer() {
         const trail = loadTrail(dir);
         return {
           content: [{ type: 'text', text: buildHandoff(trail) }]
+        };
+      }
+
+      if (request.params.name === 'breadcrumbs_check') {
+        const projectRoot = (request.params.arguments as Record<string, unknown>).project_root as string;
+        if (!path.isAbsolute(projectRoot)) throw new Error('project_root must be an absolute path');
+        
+        const dir = getDir(projectRoot);
+        const trail = loadTrail(dir);
+        const { checkTrail } = await import('../engine/intelligence.js');
+        const anomalies = await checkTrail(trail);
+        
+        let out = '';
+        if (anomalies.length === 0) out = "No anomalies found.";
+        else {
+          for (const a of anomalies) {
+            out += `[${a.severity.toUpperCase()}] ${a.message}\n`;
+            if (a.related_ids?.length) {
+              out += `  Related IDs: ${a.related_ids.join(', ')}\n`;
+            }
+          }
+        }
+        
+        return {
+          content: [{ type: 'text', text: out }]
         };
       }
 
