@@ -66,6 +66,9 @@ program
     const newTrail = createTrail(finalObjective);
     saveTrail(bcDir, newTrail);
     console.log(`Initialized empty trail in ${bcDir}`);
+
+    const { setupMergeDriver } = await import('../engine/git.js');
+    setupMergeDriver(bcDir);
   });
 
 program
@@ -228,6 +231,34 @@ program
     } else {
       fs.writeFileSync(targetFile, template, 'utf8');
       console.log(`Created AGENTS.md with protocol`);
+    }
+  });
+
+program
+  .command('log')
+  .description('Show history of breadcrumbs evolution')
+  .action(async () => {
+    const dir = getStoreDirOrDie();
+    try {
+      const { getGitLog } = await import('../engine/git.js');
+      console.log(getGitLog(dir));
+    } catch (err: unknown) {
+      console.error(`Error showing log: ${(err as Error).message}`);
+      process.exit(1);
+    }
+  });
+
+program
+  .command('diff <ref1> <ref2>')
+  .description('Show structured diff between two git refs')
+  .action(async (ref1, ref2) => {
+    const dir = getStoreDirOrDie();
+    try {
+      const { getGitDiff } = await import('../engine/git.js');
+      console.log(getGitDiff(dir, ref1, ref2));
+    } catch (err: unknown) {
+      console.error(`Error showing diff: ${(err as Error).message}`);
+      process.exit(1);
     }
   });
 
