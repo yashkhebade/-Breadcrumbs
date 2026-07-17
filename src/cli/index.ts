@@ -190,4 +190,12 @@ program
     }
   });
 
+program
+  .command('mcp')
+  .description('Run the MCP stdio server')
+  .action(async () => {
+    const { runMcpServer } = await import('../mcp/index.js');
+    await runMcpServer();
+  });
+
 program.parse(process.argv);
