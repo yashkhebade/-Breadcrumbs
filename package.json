@@ -1,5 +1,5 @@
 {
-  "name": "breadcrumbs",
+  "name": "@yashkhebade/breadcrumbs",
   "version": "0.1.0",
   "description": "A structured, append-only task ledger for AI agents.",
   "type": "module",
